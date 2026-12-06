@@ -11,21 +11,20 @@
     </a>
 </div>
 
-
 <div class="row g-3 mb-4">
     <div class="col-md-4">
         <div class="stat-card d-flex align-items-center gap-3">
             <div class="stat-icon"><i class="bi bi-bag-check-fill"></i></div>
             <div>
-                <div class="stat-value">${reservas.size()}</div>
+                <div class="stat-value" id="totalReservas">${reservas.size()}</div>
                 <div class="text-muted small">Reservas listadas</div>
             </div>
         </div>
     </div>
 </div>
 
-<form action="@{Reservas.listar}" method="GET" class="d-flex mb-3" role="search">
-    <input type="text" name="termo" value="${termo}" class="form-control me-2"
+<form action="@{Reservas.listar}" method="GET" class="d-flex mb-3" role="search" id="formBusca">
+    <input type="text" name="termo" id="termo" value="${termo}" class="form-control me-2" autocomplete="off"
            placeholder="Buscar por cliente ou produto...">
     <button type="submit" class="btn btn-brand">
         <i class="bi bi-search"></i>
@@ -45,7 +44,7 @@
                 <th class="text-end">Ações</th>
             </tr>
         </thead>
-        <tbody>
+        <tbody id="corpoTabela">
             #{list items:reservas, as:'res'}
             <tr>
                 <td>${res.nomeCliente}</td>
@@ -70,12 +69,12 @@
                     <a href="@{Reservas.editar(res.id)}" class="btn btn-outline-dark btn-sm">
                         <i class="bi bi-pencil"></i>
                     </a>
-					#{if session['perfilUsuario'] == 'ADMIN'}
+                    #{if session['perfilUsuario'] == 'ADMIN'}
                     <a href="@{Reservas.remover(res.id)}" class="btn btn-outline-danger btn-sm"
-                                              data-confirmar="Remover esta reserva? O estoque será devolvido.">
+                       data-confirmar="Remover esta reserva? O estoque será devolvido.">
                         <i class="bi bi-trash"></i>
                     </a>
-					#{/if}
+                    #{/if}
                 </td>
             </tr>
             #{/list}
@@ -92,3 +91,30 @@
     </table>
 </div>
 
+<script type="text/javascript">
+$(document).ready(function() {
+	$("#formBusca").submit(function(e) {
+		e.preventDefault();
+		$.ajax({
+			type: "POST",
+			url: "@{Reservas.listarAjax}",
+			data: $(this).serialize(),
+			success: function(data) {
+				$("#corpoTabela").empty();
+				$.each(data, function(i, item) {
+					$("#corpoTabela").append("<tr>" +
+						"<td>" + item.cliente + "</td>" +
+						"<td>" + item.produto + "</td>" +
+						"<td>" + item.quantidade + "</td>" +
+						"<td>" + item.observacao + "</td>" +
+						"<td>" + item.data + "</td>" +
+						"<td>" + item.status + "</td>" +
+						"<td class='text-end'><a href='/reservas/editar?id=" + item.id + "' class='btn btn-outline-dark btn-sm'>Editar</a></td>" +
+						"</tr>");
+				});
+				$("#totalReservas").text(data.length);
+			}
+		});
+	});
+});
+</script>

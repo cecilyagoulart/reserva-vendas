@@ -1,5 +1,7 @@
 package controllers;
 import java.util.Date;
+import java.util.ArrayList;
+import dto.ReservaDto;
 import java.util.List;
 
 import models.Produto;
@@ -34,6 +36,22 @@ public class Reservas extends Controller {
 					Status.ATIVO, "%" + termo.toLowerCase() + "%").fetch();
 		}
 		render(reservas, termo);
+	}
+	public static void listarAjax(String termo) {
+		List<Reserva> reservas;
+		if (termo == null || termo.trim().isEmpty()) {
+			reservas = Reserva.find("status = ?1", Status.ATIVO).fetch();
+		} else {
+			reservas = Reserva.find("status = ?1 and (lower(nomeCliente) like ?2 or lower(produto.nomeProduto) like ?2)",
+					Status.ATIVO, "%" + termo.trim().toLowerCase() + "%").fetch();
+		}
+
+		List<ReservaDto> reservasDto = new ArrayList<ReservaDto>();
+		for (Reserva r : reservas) {
+			reservasDto.add(new ReservaDto(r));
+		}
+
+		renderJSON(reservasDto);
 	}
 
 	public static void salvar(@Valid Reserva r, Long idReserva) {
