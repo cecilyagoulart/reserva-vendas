@@ -99,6 +99,18 @@
 		                <i class="bi bi-cash-coin"></i> Vendas
 		            </a>
 		        </li>
+				<li class="nav-item">
+				    <a class="nav-link" href="@{Reservas.vendas}">
+				        <i class="bi bi-cash-coin"></i> Vendas
+				    </a>
+				</li>
+				#{if session['perfilUsuario'] == 'ADMIN'}
+				<li class="nav-item">
+				    <a class="nav-link" href="@{Usuarios.listar}">
+				        <i class="bi bi-people"></i> Usuários
+				    </a>
+				</li>
+				#{/if}
 		    </ul>
 
 		    #{if session['usuarioLogado']}

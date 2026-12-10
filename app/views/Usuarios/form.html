@@ -1,0 +1,41 @@
+#{extends 'main.html' /}
+#{set title:'Usuário' /}
+
+<div class="page-header">
+    <div>
+        <h1><i class="bi bi-person-plus"></i> ${usuario.id == null ? 'Novo Usuário' : 'Editar Usuário'}</h1>
+        <p class="text-muted mb-0">Novos usuários entram sempre como operadores</p>
+    </div>
+</div>
+
+#{form @salvar(), class:'card p-4'}
+    <input type="hidden" name="usuario.id" value="${usuario.id}">
+
+    <div class="mb-3">
+        <label class="form-label">Nome</label>
+        <input type="text" name="usuario.nome" value="${usuario.nome}" class="form-control">
+        #{error 'usuario.nome' /}
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Login</label>
+        <input type="text" name="usuario.login" value="${usuario.login}" class="form-control"
+               ${usuario.id != null ? 'readonly' : ''}>
+        #{error 'usuario.login' /}
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">
+            Senha ${usuario.id != null ? '(deixe em branco para manter a atual)' : ''}
+        </label>
+        <input type="password" name="senhaNova" class="form-control">
+        #{error 'senhaNova' /}
+    </div>
+
+    <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-brand">
+            <i class="bi bi-check2"></i> Salvar
+        </button>
+        <a href="@{Usuarios.listar}" class="btn btn-outline-secondary">Cancelar</a>
+    </div>
+#{/form}

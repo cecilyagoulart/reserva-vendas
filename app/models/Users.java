@@ -12,10 +12,16 @@ import play.libs.Crypto;
 @Entity
 public class Users extends Model{
 
+	@Required
 	public String nome;
-	public String login;
-	public String senha;
 
+	@Required
+	public String login;
+
+	@Required
+	@MinSize(value = 6, message = "A senha deve ter pelo menos 6 caracteres")
+	public String senha;
+	
 	@Enumerated(EnumType.STRING)
 	public Perfil perfil;
 

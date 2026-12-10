@@ -51,7 +51,7 @@
                 <td>${res.produto?.nomeProduto}</td>
                 <td>${res.quantidade}</td>
                 <td class="small text-muted">${res.observacao}</td>
-                <td>${res.data}</td>
+                <td>${res.data?.format('dd/MM/yyyy')}</td>
                 <td>
                     <span class="badge #{if res.status == 'ATIVO'}badge-status-ativo#{/if}#{else}badge-status-inativo#{/else}">
                         ${res.status}
@@ -93,6 +93,17 @@
 
 <script type="text/javascript">
 $(document).ready(function() {
+	var ehAdmin = ${session['perfilUsuario'] == 'ADMIN'};
+
+	function montarBotoes(id) {
+		var html = "<a href='/reservas/retirar?id=" + id + "' class='btn btn-outline-success btn-sm' data-confirmar='Confirmar retirada?' data-confirmar-titulo='Confirmar retirada' data-confirmar-botao='Confirmar retirada' data-confirmar-tipo='sucesso'><i class='bi bi-check2-circle'></i> Retirou</a> " +
+			"<a href='/reservas/editar?id=" + id + "' class='btn btn-outline-dark btn-sm'><i class='bi bi-pencil'></i> Editar</a>";
+		if (ehAdmin) {
+			html += " <a href='/reservas/remover?id=" + id + "' class='btn btn-outline-danger btn-sm' data-confirmar='Remover esta reserva? O estoque será devolvido.'><i class='bi bi-trash'></i></a>";
+		}
+		return html;
+	}
+
 	$("#formBusca").submit(function(e) {
 		e.preventDefault();
 		$.ajax({
@@ -101,17 +112,23 @@ $(document).ready(function() {
 			data: $(this).serialize(),
 			success: function(data) {
 				$("#corpoTabela").empty();
+
+				if (data.length == 0) {
+					$("#corpoTabela").append("<tr><td colspan='7' class='text-center text-muted py-4'>Nenhuma reserva encontrada.</td></tr>");
+				}
+
 				$.each(data, function(i, item) {
 					$("#corpoTabela").append("<tr>" +
 						"<td>" + item.cliente + "</td>" +
 						"<td>" + item.produto + "</td>" +
 						"<td>" + item.quantidade + "</td>" +
-						"<td>" + item.observacao + "</td>" +
+						"<td class='small text-muted'>" + item.observacao + "</td>" +
 						"<td>" + item.data + "</td>" +
-						"<td>" + item.status + "</td>" +
-						"<td class='text-end'><a href='/reservas/editar?id=" + item.id + "' class='btn btn-outline-dark btn-sm'>Editar</a></td>" +
+						"<td><span class='badge badge-status-" + item.status.toLowerCase() + "'>" + item.status + "</span></td>" +
+						"<td class='text-end'>" + montarBotoes(item.id) + "</td>" +
 						"</tr>");
 				});
+
 				$("#totalReservas").text(data.length);
 			}
 		});
