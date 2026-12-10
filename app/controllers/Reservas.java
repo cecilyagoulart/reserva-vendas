@@ -1,9 +1,10 @@
 package controllers;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Date;
 import java.util.ArrayList;
 import dto.ReservaDto;
 import java.util.List;
-
 import models.Produto;
 import models.Reserva;
 import models.Status;
@@ -17,6 +18,7 @@ import java.io.FileInputStream;
 import java.io.FileNotFoundException;
 import play.db.jpa.Blob;
 import play.libs.MimeTypes;
+
 
 @With(Seguranca.class)
 public class Reservas extends Controller {
@@ -268,25 +270,27 @@ public class Reservas extends Controller {
 	}
 
 	// ===== Vendas por período =====
+	private static List<Reserva> buscarVendas(Date inicio, Date fim) {
+		if (inicio != null && fim != null) {
+			return Reserva.find("status != ?1 and data >= ?2 and data <= ?3 order by data desc",
+					Status.INATIVO, inicio, fim).fetch();
+		} else if (inicio != null) {
+			return Reserva.find("status != ?1 and data >= ?2 order by data desc",
+					Status.INATIVO, inicio).fetch();
+		} else if (fim != null) {
+			return Reserva.find("status != ?1 and data <= ?2 order by data desc",
+					Status.INATIVO, fim).fetch();
+		}
+		return Reserva.find("status != ?1 order by data desc", Status.INATIVO).fetch();
+	}
+
 	public static void vendas(Date inicio, Date fim) {
 		if (inicio != null && fim != null && inicio.after(fim)) {
 			flash.error("A data inicial não pode ser depois da data final.");
 			vendas(null, null);
 		}
 
-		List<Reserva> vendas;
-		if (inicio != null && fim != null) {
-			vendas = Reserva.find("status != ?1 and data >= ?2 and data <= ?3 order by data desc",
-					Status.INATIVO, inicio, fim).fetch();
-		} else if (inicio != null) {
-			vendas = Reserva.find("status != ?1 and data >= ?2 order by data desc",
-					Status.INATIVO, inicio).fetch();
-		} else if (fim != null) {
-			vendas = Reserva.find("status != ?1 and data <= ?2 order by data desc",
-					Status.INATIVO, fim).fetch();
-		} else {
-			vendas = Reserva.find("status != ?1 order by data desc", Status.INATIVO).fetch();
-		}
+		List<Reserva> vendas = buscarVendas(inicio, fim);
 
 		int totalUnidades = 0;
 		double valorTotal = 0;
@@ -296,6 +300,31 @@ public class Reservas extends Controller {
 		}
 
 		render(vendas, inicio, fim, totalUnidades, valorTotal);
+	}
+
+	// Versão Ajax do filtro de vendas: devolve JSON em vez de uma página completa
+	public static void vendasAjax(Date inicio, Date fim) {
+		Map<String, Object> resposta = new HashMap<String, Object>();
+
+		if (inicio != null && fim != null && inicio.after(fim)) {
+			resposta.put("erro", "A data inicial não pode ser depois da data final.");
+			renderJSON(resposta);
+		}
+
+		List<ReservaDto> vendasDto = new ArrayList<ReservaDto>();
+		int totalUnidades = 0;
+		double valorTotal = 0;
+		for (Reserva v : buscarVendas(inicio, fim)) {
+			vendasDto.add(new ReservaDto(v));
+			totalUnidades += v.quantidade;
+			valorTotal += v.getValorTotal();
+		}
+
+		resposta.put("vendas", vendasDto);
+		resposta.put("totalUnidades", totalUnidades);
+		resposta.put("valorTotal", valorTotal);
+		renderJSON(resposta);
+	
 	}
 	public static void verFoto(Long id) {
 		Produto produto = Produto.findById(id);
