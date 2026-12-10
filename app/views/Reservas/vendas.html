@@ -15,7 +15,9 @@
     Período: ${inicio != null ? inicio.format('dd/MM/yyyy') : 'início'} a ${fim != null ? fim.format('dd/MM/yyyy') : 'hoje'}
 </p>
 
-<form action="@{Reservas.vendas}" method="GET" class="row g-2 align-items-end mb-4 d-print-none">
+<div id="msgErro" class="alert alert-danger d-none d-print-none"></div>
+
+<form action="@{Reservas.vendas}" method="GET" class="row g-2 align-items-end mb-4 d-print-none" id="formFiltro">
     <div class="col-md-3">
         <label class="form-label">Data inicial</label>
         <input type="date" name="inicio" value="${inicio?.format('yyyy-MM-dd')}" class="form-control">
@@ -37,7 +39,7 @@
         <div class="stat-card d-flex align-items-center gap-3">
             <div class="stat-icon"><i class="bi bi-receipt"></i></div>
             <div>
-                <div class="stat-value">${vendas.size()}</div>
+                <div class="stat-value" id="totalVendas">${vendas.size()}</div>
                 <div class="text-muted small">Vendas no período</div>
             </div>
         </div>
@@ -46,7 +48,7 @@
         <div class="stat-card d-flex align-items-center gap-3">
             <div class="stat-icon"><i class="bi bi-box-seam"></i></div>
             <div>
-                <div class="stat-value">${totalUnidades}</div>
+                <div class="stat-value" id="totalUnidades">${totalUnidades}</div>
                 <div class="text-muted small">Unidades vendidas</div>
             </div>
         </div>
@@ -55,7 +57,7 @@
         <div class="stat-card d-flex align-items-center gap-3">
             <div class="stat-icon"><i class="bi bi-currency-dollar"></i></div>
             <div>
-                <div class="stat-value">R$ ${valorTotal.format('0.00')}</div>
+                <div class="stat-value" id="valorTotal">R$ ${valorTotal.format('0.00')}</div>
                 <div class="text-muted small">Valor total</div>
             </div>
         </div>
@@ -75,7 +77,7 @@
                 <th>Situação</th>
             </tr>
         </thead>
-        <tbody>
+        <tbody id="corpoVendas">
             #{list items:vendas, as:'v'}
             <tr>
                 <td>${v.data?.format('dd/MM/yyyy')}</td>
@@ -106,3 +108,63 @@
         </tbody>
     </table>
 </div>
+
+<script type="text/javascript">
+$(document).ready(function() {
+
+	function escapar(texto) {
+		return $("<div/>").text(texto == null ? "" : texto).html();
+	}
+
+	function linhaVenda(v) {
+		var badge = v.status == "ENTREGUE"
+			? "<span class='badge bg-success'>Retirado</span>"
+			: "<span class='badge bg-warning text-dark'>Reservada</span>";
+		return "<tr>" +
+			"<td>" + escapar(v.data) + "</td>" +
+			"<td>" + escapar(v.cliente) + "</td>" +
+			"<td>" + escapar(v.produto) + "</td>" +
+			"<td>" + v.quantidade + "</td>" +
+			"<td class='small text-muted'>" + escapar(v.observacao) + "</td>" +
+			"<td>R$ " + v.valor.toFixed(2) + "</td>" +
+			"<td>" + badge + "</td>" +
+			"</tr>";
+	}
+
+	$("#formFiltro").submit(function(e) {
+		e.preventDefault();
+		$("#msgErro").addClass("d-none");
+
+		$.ajax({
+			type: "GET",
+			url: "@{Reservas.vendasAjax}",
+			data: $(this).serialize(),
+			dataType: "json",
+			success: function(data) {
+				if (data.erro) {
+					$("#msgErro").text(data.erro).removeClass("d-none");
+					return;
+				}
+
+				var corpo = $("#corpoVendas").empty();
+				if (data.vendas.length == 0) {
+					corpo.append("<tr><td colspan='7' class='text-center text-muted py-4'>" +
+						"<i class='bi bi-inbox display-6 d-block mb-2'></i>" +
+						"Nenhuma venda encontrada neste período.</td></tr>");
+				} else {
+					$.each(data.vendas, function(i, v) {
+						corpo.append(linhaVenda(v));
+					});
+				}
+
+				$("#totalVendas").text(data.vendas.length);
+				$("#totalUnidades").text(data.totalUnidades);
+				$("#valorTotal").text("R$ " + data.valorTotal.toFixed(2));
+			},
+			error: function() {
+				$("#msgErro").text("Não foi possível filtrar as vendas. Tente novamente.").removeClass("d-none");
+			}
+		});
+	});
+});
+</script>
