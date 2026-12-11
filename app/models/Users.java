@@ -26,7 +26,11 @@ public class Users extends Model{
 	public Perfil perfil;
 
 	public static Users autenticar(String login, String senha) {
-		Users user = Users.find("login = ?1 and senha = ?2", login, senha).first();
+		if (senha == null) {
+			return null;
+		}
+		String senhaCriptografada = Crypto.passwordHash(senha);
+		Users user = Users.find("login = ?1 and senha = ?2", login, senhaCriptografada).first();
 		return user;
 	}
 }

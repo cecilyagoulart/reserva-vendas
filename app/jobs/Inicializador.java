@@ -5,12 +5,23 @@ import models.Produto;
 import models.Users;
 import play.jobs.Job;
 import play.jobs.OnApplicationStart;
+import java.util.List;
+import play.libs.Crypto;
 
 @OnApplicationStart
 public class Inicializador extends Job {
 
 	@Override
 	public void doJob() throws Exception {
+		// Converte senhas antigas (texto puro) para criptografadas.
+		// Uma senha criptografada tem 32 caracteres, então só mexe nas que não têm.
+		List<Users> todos = Users.findAll();
+		for (Users u : todos) {
+			if (u.senha != null && u.senha.length() != 32) {
+				u.senha = Crypto.passwordHash(u.senha);
+				u.save();
+			}
+		}
 
 		if (Users.count() != 0) {
 			return;
@@ -19,14 +30,14 @@ public class Inicializador extends Job {
 		Users admin = new Users();
 		admin.nome = "Administrador";
 		admin.login = "admin";
-		admin.senha = "admin123";
+		admin.senha = Crypto.passwordHash("admin123");
 		admin.perfil = Perfil.ADMIN;
 		admin.save();
 
 		Users operador = new Users();
 		operador.nome = "Operador de Vendas";
 		operador.login = "operador";
-		operador.senha = "op123";
+		operador.senha = Crypto.passwordHash("op123");
 		operador.perfil = Perfil.OPERADOR;
 		operador.save();
 
