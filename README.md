@@ -52,3 +52,7 @@ Rode play run. Acesse `http://localhost:9000'.
 
 # Os controllers `Reservas` e `Application` usam `@With(Seguranca.class)`. Antes de cada ação, o interceptador confere se há usuário logado e, nas ações marcadas com `@Administrador`, se o perfil é ADMIN.
 
+# Senha criptografada
+
+- As senhas são salvas com Crypto.passwordHash, e o login compara o valor criptografado.
+- Nenhuma senha fica salva em texto puro.
